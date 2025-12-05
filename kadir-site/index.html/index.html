@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Kadir Panel — Ana Sayfa</title>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="manifest" href="assets/manifest.json">
+<link rel="icon" href="assets/favicon.ico" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">Kadir Panel</div>
+    <div class="profile">
+      <div class="avatar">K</div>
+      <div class="meta"><strong>Kadir</strong><small>Creator Panel</small></div>
+    </div>
+    <nav class="menu">
+      <button data-page="dashboard" class="active">🏠 Kontrol</button>
+      <button data-page="browser">🌐 Tarayıcı</button>
+      <button data-page="notes">📝 Notlar</button>
+      <button data-page="tasks">✅ Görevler</button>
+      <button data-page="games">🎮 Oyunlar</button>
+      <button data-page="earn">💰 Gelir</button>
+      <button data-page="admin">🔒 Admin</button>
+      <button data-page="settings">⚙ Ayarlar</button>
+    </nav>
+    <div class="footer-note">Offline demo • LocalStorage & IndexedDB</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <input id="quickSearch" placeholder="Komut yaz (ör: oyun aç)" />
+      <div id="clock">--:--</div>
+    </header>
+
+    <section id="dashboard" class="page active">
+      <h1>Hoş geldin, Kadir</h1>
+      <div class="cards">
+        <div class="card">
+          <h3>Mini Tarayıcı</h3>
+          <div class="urlBar">
+            <input id="quickUrl" placeholder="example.com"/>
+            <button id="openQuick">Aç</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Hızlı Not</h3>
+          <input id="dashQuickNote" placeholder="Kısa not..." />
+          <button id="saveQuickNote">Kaydet</button>
+        </div>
+        <div class="card">
+          <h3>Gelir (Simülasyon)</h3>
+          <div class="stat">Toplam: <span id="totalEarn">0</span> ₺</div>
+          <div style="margin-top:8px">
+            <button id="simulateSale">Simüle Satış +₺20</button>
+            <button id="resetEarn">Sıfırla</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="browser" class="page">
+      <h2>Mini Tarayıcı</h2>
+      <div class="card">
+        <div class="urlBar">
+          <input id="urlInput" placeholder="https://..." />
+          <button id="goBtn">Git</button>
+        </div>
+        <iframe id="miniFrame"></iframe>
+      </div>
+    </section>
+
+    <section id="notes" class="page">
+      <h2>Not Defteri</h2>
+      <div class="card">
+        <textarea id="noteTxt" placeholder="Not yaz..."></textarea>
+        <div style="margin-top:8px">
+          <button id="saveNoteBtn">Kaydet</button>
+          <button id="clearNotesBtn">Tümünü Sil</button>
+        </div>
+        <div id="notesList"></div>
+      </div>
+    </section>
+
+    <section id="tasks" class="page">
+      <h2>Yapılacaklar</h2>
+      <div class="card">
+        <input id="taskInput" placeholder="Yeni görev"/>
+        <button id="addTaskBtn">Ekle</button>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <section id="games" class="page">
+      <h2>Mini Oyunlar</h2>
+      <div class="card">
+        <button id="openTic">Tic Tac Toe</button>
+        <button id="openSnake">Snake</button>
+        <div id="gameArea"></div>
+      </div>
+    </section>
+
+    <section id="earn" class="page">
+      <h2>Gelir Paneli</h2>
+      <div class="card">
+        <div>Toplam: <strong id="earnTotal">0</strong> ₺</div>
+        <div>Tıklamalar: <strong id="earnClicks">0</strong></div>
+        <div style="margin-top:8px"><button id="donateLink">Bağış</button></div>
+      </div>
+    </section>
+
+    <section id="admin" class="page">
+      <h2>Admin Girişi</h2>
+      <div class="card">
+        <input id="adminUser" placeholder="Kullanıcı"/>
+        <input id="adminPass" placeholder="Şifre" type="password"/>
+        <button id="adminLogin">Giriş</button>
+        <div id="adminArea" style="display:none;margin-top:10px">
+          <h3>Admin Paneli</h3>
+          <button id="exportData">Veriyi Dışa Aktar</button>
+          <button id="clearAllLocal">Tüm Local Veriyi Sil</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="page">
+      <h2>Ayarlar</h2>
+      <div class="card">
+        <label>Tema: <select id="themeSel"><option value="dark">Koyu</option><option value="light">Açık</option></select></label>
+        <div style="margin-top:8px"><button id="installPWA">Uygulamayı Yükle</button></div>
+      </div>
+    </section>
+  </main>
+
+<script src="js/db.js"></script>
+<script src="js/games.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+// Lightweight IndexedDB wrapper for notes/tasks (works offline)
+const DB = (function(){
+  const name = 'kadir_db_v1';
+  const version = 1;
+  let db = null;
+
+  function open(){
+    return new Promise((res,rej)=>{
+      const req = indexedDB.open(name,version);
+      req.onupgradeneeded = e => {
+        db = e.target.result;
+        if(!db.objectStoreNames.contains('notes')) db.createObjectStore('notes',{keyPath:'id',autoIncrement:true});
+        if(!db.objectStoreNames.contains('tasks')) db.createObjectStore('tasks',{keyPath:'id',autoIncrement:true});
+      };
+      req.onsuccess = e => { db = e.target.result; res(db); };
+      req.onerror = e => rej(e);
+    });
+  }
+
+  function add(store,obj){
+    return open().then(db=>{
+      return new Promise((res,rej)=>{
+        const tx = db.transaction(store,'readwrite'); const st = tx.objectStore(store);
+        const r = st.add(Object.assign({},obj));
+        r.onsuccess = ()=>res(r.result);
+        r.onerror = rej;
+      });
+    });
+  }
+
+  function getAll(store){
+    return open().then(db=>new Promise((res,rej)=>{
+      const tx=db.transaction(store,'readonly'); const st=tx.objectStore(store);
+      const r=st.getAll(); r.onsuccess=()=>res(r.result); r.onerror=rej;
+    }));
+  }
+
+  function del(store,id){
+    return open().then(db=>new Promise((res,rej)=>{
+      const tx=db.transaction(store,'readwrite'); const st=tx.objectStore(store);
+      const r=st.delete(id); r.onsuccess=()=>res(); r.onerror=rej;
+    }));
+  }
+
+  function clear(store){
+    return open().then(db=>new Promise((res,rej)=>{
+      const tx=db.transaction(store,'readwrite'); const st=tx.objectStore(store);
+      const r=st.clear(); r.onsuccess=()=>res(); r.onerror=rej;
+    }));
+  }
+
+  return {add,getAll,del,clear};
+})();

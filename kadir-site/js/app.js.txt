@@ -1,0 +1,118 @@
+// MAIN app script
+// Persisted keys: 'kadir_notes' (localStorage for simple), 'kadir_earn' etc.
+// uses DB wrapper for robust storing (notes/tasks) as well.
+
+(function(){
+  // navigation
+  const menuBtns = document.querySelectorAll('.menu button');
+  menuBtns.forEach(b=>b.addEventListener('click', ()=> {
+    menuBtns.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    showPage(b.dataset.page);
+  }));
+
+  function showPage(p){
+    document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+    const el = document.getElementById(p);
+    if(el) el.classList.add('active');
+    // init components
+    if(p==='notes') loadNotes();
+    if(p==='tasks') loadTasks();
+    if(p==='games') {}
+    if(p==='earn') updateEarnUI();
+  }
+
+  // quick open
+  document.getElementById('openQuick').addEventListener('click', ()=> {
+    const v = document.getElementById('quickUrl').value; if(!v) return;
+    const url = v.startsWith('http')?v:'https://'+v; window.open(url,'_blank');
+  });
+
+  document.getElementById('goBtn').addEventListener('click', ()=> {
+    let u = document.getElementById('urlInput').value; if(!u) return;
+    if(!u.match(/^https?:\/\//)) u = 'https://'+u;
+    document.getElementById('miniFrame').src = u;
+  });
+
+  // Notes simple localStorage (and DB as backup)
+  const noteTxt = document.getElementById('noteTxt'); const notesList = document.getElementById('notesList');
+  document.getElementById('saveNoteBtn').addEventListener('click', ()=> {
+    const val = noteTxt.value.trim(); if(!val) return;
+    const store = JSON.parse(localStorage.getItem('kadir_notes')||'[]'); store.unshift({text:val,at:new Date().toISOString()}); localStorage.setItem('kadir_notes', JSON.stringify(store));
+    DB.add('notes',{text:val,at:new Date().toISOString()});
+    noteTxt.value=''; loadNotes();
+  });
+  window.loadNotes = function(){ const list = JSON.parse(localStorage.getItem('kadir_notes')||'[]'); notesList.innerHTML = list.map(n=>`<div class="card"><small>${new Date(n.at).toLocaleString()}</small><div>${escapeHtml(n.text)}</div></div>`).join(''); };
+
+  document.getElementById('clearNotesBtn').addEventListener('click', ()=> { if(!confirm('Tüm notları sil?')) return; localStorage.removeItem('kadir_notes'); DB.clear('notes'); loadNotes(); });
+
+  // tasks (using DB)
+  document.getElementById('addTaskBtn').addEventListener('click', ()=> {
+    const v = document.getElementById('taskInput').value.trim(); if(!v) return;
+    DB.add('tasks',{text:v,done:false,at:new Date().toISOString()}).then(()=>{ document.getElementById('taskInput').value=''; loadTasks(); });
+  });
+  window.loadTasks = function(){
+    DB.getAll('tasks').then(arr=>{
+      const list = document.getElementById('taskList'); list.innerHTML = arr.map(t=>`<div class="task">${escapeHtml(t.text)} <button onclick="toggleTask(${t.id})">✔</button> <button onclick="delTask(${t.id})">🗑</button></div>`).join('');
+    });
+  };
+  window.toggleTask = function(id){ DB.getAll('tasks').then(arr=>{ const t = arr.find(x=>x.id===id); if(!t) return; t.done = !t.done; DB.del('tasks',id).then(()=>DB.add('tasks',t)).then(()=>loadTasks()); }); };
+  window.delTask = function(id){ DB.del('tasks',id).then(()=>loadTasks()); };
+
+  // games
+  document.getElementById('openTic').addEventListener('click', ()=> {
+    const area = document.getElementById('gameArea'); area.innerHTML=''; renderTic(area);
+  });
+  document.getElementById('openSnake').addEventListener('click', ()=> {
+    const area = document.getElementById('gameArea'); area.innerHTML=''; renderSnake(area);
+  });
+
+  // earnings simulation
+  function getEarn(){ return JSON.parse(localStorage.getItem('kadir_earn')||'{"earn":0,"clicks":0,"views":0}'); }
+  function setEarn(d){ localStorage.setItem('kadir_earn', JSON.stringify(d)); updateEarnUI(); }
+  window.manualEarn = function(amount){ const d=getEarn(); d.earn += amount; d.clicks++; d.views += Math.floor(Math.random()*5)+1; setEarn(d); };
+  document.getElementById('simulateSale').addEventListener('click', ()=>{ manualEarn(20); alert('Demo satış +₺20 eklendi'); });
+  document.getElementById('resetEarn').addEventListener('click', ()=>{ localStorage.removeItem('kadir_earn'); updateEarnUI(); });
+  function updateEarnUI(){ const d=getEarn(); document.getElementById('earnTotal').textContent = d.earn; document.getElementById('earnClicks').textContent = d.clicks; document.getElementById('totalEarn') && (document.getElementById('totalEarn').textContent = d.earn); }
+  window.updateEarnUI = updateEarnUI;
+
+  // quick dash note
+  document.getElementById('saveQuickNote').addEventListener('click', ()=> {
+    const v = document.getElementById('dashQuickNote').value.trim(); if(!v) return;
+    const notes = JSON.parse(localStorage.getItem('kadir_notes')||'[]'); notes.unshift({text:v,at:new Date().toISOString()}); localStorage.setItem('kadir_notes',JSON.stringify(notes)); document.getElementById('dashQuickNote').value=''; loadNotes(); alert('Not kaydedildi');
+  });
+
+  // admin login (simple, local)
+  const ADMIN_KEY = 'kadir_admin_creds';
+  // set default credentials if none
+  if(!localStorage.getItem(ADMIN_KEY)) localStorage.setItem(ADMIN_KEY, JSON.stringify({user:'admin',pass:'1234'}));
+  document.getElementById('adminLogin').addEventListener('click', ()=>{
+    const u = document.getElementById('adminUser').value, p = document.getElementById('adminPass').value;
+    const creds = JSON.parse(localStorage.getItem(ADMIN_KEY));
+    if(u===creds.user && p===creds.pass){ document.getElementById('adminArea').style.display='block'; alert('Admin giriş başarılı'); } else alert('Hatalı giriş');
+  });
+  document.getElementById('exportData').addEventListener('click', ()=> {
+    const data = {notes: JSON.parse(localStorage.getItem('kadir_notes')||'[]'), earn: JSON.parse(localStorage.getItem('kadir_earn')||'{}')};
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); a.download='kadir_backup.json'; a.click();
+  });
+  document.getElementById('clearAllLocal').addEventListener('click', ()=> { if(!confirm('Tüm local veriyi sil?')) return; localStorage.clear(); DB.clear('notes'); DB.clear('tasks'); updateEarnUI(); loadNotes(); loadTasks(); alert('Silindi'); });
+
+  // settings
+  document.getElementById('themeSel').addEventListener('change',(e)=> { if(e.target.value==='light'){ document.documentElement.style.setProperty('--bg','#f6f8fb'); document.documentElement.style.setProperty('--card','#fff'); } else { document.documentElement.style.setProperty('--bg','#0b0f19'); document.documentElement.style.setProperty('--card','#0f1720'); } });
+
+  // PWA install prompt
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; document.getElementById('installPWA').style.display='inline-block'; });
+  document.getElementById('installPWA').addEventListener('click', async ()=>{
+    if(!deferredPrompt) return alert('Yüklenebilirlik hazır değil'); deferredPrompt.prompt(); const choice = await deferredPrompt.userChoice; if(choice.outcome==='accepted') alert('Uygulama yüklendi'); else alert('Yükleme iptal edildi');
+  });
+
+  // clock
+  setInterval(()=>{ document.getElementById('clock').textContent = new Date().toLocaleTimeString(); },1000);
+
+  // helpers
+  function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // init
+  loadNotes(); loadTasks(); updateEarnUI();
+})();
